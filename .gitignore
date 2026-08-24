@@ -1,0 +1,26 @@
+# Visual Studio and local workspace files
+.vs/
+*.user
+*.suo
+
+# Build output
+[Bb]in/
+[Oo]bj/
+
+# NuGet packages restored locally from packages.config
+packages/
+
+# Local database and deployment artifacts
+App_Data/*.mdf
+App_Data/*.ldf
+*.publishsettings
+
+# Operating-system files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak

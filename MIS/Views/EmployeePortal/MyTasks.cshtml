@@ -1,0 +1,214 @@
+@model MIS.Models.EmployeeTaskViewModel
+
+@{
+    ViewBag.Title = "My Tasks";
+    Layout = "~/Views/Shared/_EmployeeLayout.cshtml";
+}
+
+<div class="container-fluid">
+
+    <h2 class="mb-4">My Tasks</h2>
+
+    @if (TempData["Success"] != null)
+    {
+        <script>
+            Swal.fire({
+                title: "Good job!",
+                text: "@TempData["Success"]",
+                icon: "success"
+            });
+        </script>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <script>
+            Swal.fire({
+                title: "Oops!",
+                text: "@TempData["Error"]",
+                icon: "error"
+            });
+        </script>
+    }
+
+
+
+    <div class="alert alert-info">
+        <strong>MIS Period :</strong> @Model.MISPeriod
+    </div>
+
+    @using (Html.BeginForm("MyTasks", "EmployeePortal", FormMethod.Post))
+    {
+        @Html.HiddenFor(m => m.FromDate)
+        @Html.HiddenFor(m => m.ToDate)
+
+        <table class="table table-bordered table-striped">
+
+            <thead class="table-dark">
+                <tr>
+                    <th width="5%">#</th>
+                    <th width="30%">Task</th>
+                    <th width="10%">Done</th>
+                    <th width="35%">Comment</th>
+                    <th width="20%">Done Date</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @for (int i = 0; i < Model.Tasks.Count; i++)
+                {
+                    <tr>
+
+                        @Html.HiddenFor(m => m.Tasks[i].TaskID)
+                        @Html.HiddenFor(m => m.Tasks[i].TaskTitle)
+
+                        <td>@(i + 1)</td>
+
+                        <td>
+                            @Model.Tasks[i].TaskTitle
+                        </td>
+
+                        <td>
+                            @if (ViewBag.IsSubmitted == true)
+                            {
+                                @Html.CheckBoxFor(m => m.Tasks[i].IsCompleted, new { disabled = "disabled" })
+                            }
+                            else
+                            {
+                                @Html.CheckBoxFor(m => m.Tasks[i].IsCompleted)
+                            }
+                        </td>
+
+                        <td>
+                            @if (ViewBag.IsSubmitted == true)
+                            {
+                                @Html.TextBoxFor(m => m.Tasks[i].Comment, new { @class = "form-control", @readonly = "readonly" })
+                            }
+                            else
+                            {
+                                @Html.TextBoxFor(m => m.Tasks[i].Comment, new { @class = "form-control" })
+                            }
+                        </td>
+
+                        <td>
+                            @if (ViewBag.IsSubmitted == true)
+                            {
+                                @Html.TextBoxFor(m => m.Tasks[i].DoneDate, "{0:dd-MM-yyyy}", new { @class = "form-control", @readonly = "readonly", autocomplete = "off", placeholder = "Select Done Date" })
+                            }
+                            else
+                            {
+                                @Html.TextBoxFor(m => m.Tasks[i].DoneDate, "{0:dd-MM-yyyy}", new { @class = "form-control datepicker", autocomplete = "off", placeholder = "Select Done Date" })
+                            }
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+        if (ViewBag.IsSubmitted == true)
+        {
+            <div class="alert alert-success mt-4">
+                <strong>Submitted Successfully.</strong><br />
+                You have already submitted your tasks. Editing is not allowed.
+            </div>
+        }
+        else
+        {
+            <button type="submit"
+                    name="action"
+                    value="Draft"
+                    class="btn btn-warning">
+                Save Draft
+            </button>
+
+            <button type="submit"
+                    id="finalSubmitBtn"
+                    name="action"
+                    value="Submit"
+                    class="btn btn-success">
+                Final Submit
+            </button>
+        }
+    }
+
+</div>
+
+<script>
+    $(function () {
+
+        function parseYMD(str) {
+            var p = str.split("-");
+            if (p.length !== 3) return NaN;
+            return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10)).getTime();
+        }
+
+        var fromDateStr = "@Model.FromDate.ToString("yyyy-MM-dd")";
+        var toDateStr = "@Model.ToDate.ToString("yyyy-MM-dd")";
+        
+        var fromTime = parseYMD(fromDateStr);
+        var toTime = parseYMD(toDateStr);
+
+        $(".datepicker").datepicker({
+            dateFormat: "dd-mm-yy",
+            changeMonth: true,
+            changeYear: true,
+            minDate: new Date(fromDateStr),
+            maxDate: new Date(toDateStr)
+        });
+
+        var checkboxes = document.querySelectorAll("tbody input[type='checkbox']");
+        var submitBtn = document.getElementById("finalSubmitBtn");
+
+        function parseDMY(str) {
+            var p = str.split("-");
+            if (p.length !== 3) return NaN;
+            return new Date(parseInt(p[2], 10), parseInt(p[1], 10) - 1, parseInt(p[0], 10)).getTime();
+        }
+
+        function toggleButton() {
+            var allChecked = true;
+            for (var i = 0; i < checkboxes.length; i++) {
+                var cbEl = checkboxes[i];
+                var tr = cbEl.closest("tr");
+                var dateInput = tr ? tr.querySelector("input.datepicker") : null;
+                if (cbEl.checked) {
+                    if (dateInput) { dateInput.setAttribute("required", "required"); }
+                } else {
+                    allChecked = false;
+                    if (dateInput) { dateInput.removeAttribute("required"); }
+                }
+            }
+            if (submitBtn) {
+                submitBtn.disabled = !allChecked;
+            }
+        }
+
+        toggleButton();
+
+        for (var j = 0; j < checkboxes.length; j++) {
+            checkboxes[j].addEventListener("change", toggleButton);
+        }
+
+        if (submitBtn) {
+            submitBtn.addEventListener("click", function (e) {
+                if (isNaN(fromTime) || isNaN(toTime)) { return; }
+                var inputs = document.querySelectorAll("input.datepicker");
+                for (var k = 0; k < inputs.length; k++) {
+                    var val = inputs[k].value;
+                    if (!val || val === "") { continue; }
+                    var d = parseDMY(val);
+                    if (isNaN(d) || d < fromTime || d > toTime) {
+                        alert("Done Date must be within the MIS Reporting Period.");
+                        e.preventDefault();
+                        return;
+                    }
+                }
+            });
+        }
+
+    });
+</script>

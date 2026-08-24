@@ -1,0 +1,99 @@
+@model MIS.Models.SubmissionDetailModel
+
+@{
+    ViewBag.Title = "View Submission";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Submission Details</h2>
+        <a href="@Url.Action("SubmittedTasks", "Admin")" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i> Back to List
+        </a>
+    </div>
+
+    <!-- Employee Info Card -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <strong>Employee:</strong> <br />
+                    @Model.EmployeeName
+                </div>
+                <div class="col-md-4">
+                    <strong>MIS Period:</strong> <br />
+                    @Model.MISPeriod
+                </div>
+                <div class="col-md-4">
+                    <strong>Submitted On:</strong> <br />
+                    @(Model.SubmittedDate.HasValue ? Model.SubmittedDate.Value.ToString("dd-MMM-yyyy") : "N/A")
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task List Card -->
+    <div class="card shadow mb-4">
+        <div class="card-body p-0">
+            <table class="table table-bordered table-striped table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Task Name</th>
+                        <th class="text-center" width="120">Completed</th>
+                        <th>Comment</th>
+                        <th width="150">Done Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Tasks != null && Model.Tasks.Any())
+                    {
+                        foreach (var task in Model.Tasks)
+                        {
+                            <tr>
+                                <td>@task.TaskName</td>
+                                <td class="text-center">
+                                    @if (task.IsCompleted)
+                                    {
+                                        <span class="badge bg-success">Done</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Not Done</span>
+                                    }
+                                </td>
+                                <td>@task.Comment</td>
+                                <td>@(task.DoneDate.HasValue ? task.DoneDate.Value.ToString("dd-MMM-yyyy") : "")</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted">No tasks found for this submission.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Summary Card -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card shadow">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <strong>Total Tasks:</strong>
+                        <span class="ms-1">@Model.TotalTasks</span>
+                        <span class="text-success ms-4">Completed: @Model.Completed</span>
+                    </div>
+                    <div>
+                        <strong>Status: </strong>
+                        <span class="badge bg-primary fs-6">@Model.Status</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

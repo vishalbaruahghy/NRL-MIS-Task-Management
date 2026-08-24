@@ -1,0 +1,178 @@
+@model List<MIS.Models.MISWorkMaster>
+
+@{
+    ViewBag.Title = "MIS Reporting Period";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <h2>MIS Reporting Period</h2>
+
+        <a href="@Url.Action("Create", "MISWork")" class="btn btn-primary">
+            <i class="fa fa-plus"></i> Create MIS Period
+        </a>
+
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <script>
+            Swal.fire({
+                title: "Good job!",
+                text: "@TempData["Success"]",
+                icon: "success"
+            });
+        </script>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <script>
+            Swal.fire({
+                title: "Oops!",
+                text: "@TempData["Error"]",
+                icon: "error"
+            });
+        </script>
+    }
+
+    <div class="card shadow">
+
+        <div class="card-body">
+
+            <table class="table table-bordered table-hover align-middle">
+
+                <thead class="table-dark">
+
+                    <tr>
+
+                        <th width="70">ID</th>
+
+                        <th>Title</th>
+
+                        <th width="140">From Date</th>
+
+                        <th width="140">To Date</th>
+
+                        <th width="100">Status</th>
+
+                        <th width="320" class="text-center">
+                            Action
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @if (Model != null && Model.Count > 0)
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+
+                                <td>
+                                    @item.MISWorkID
+                                </td>
+
+                                <td>
+                                    @item.Title
+                                </td>
+
+                                <td>
+                                    @item.FromDate.ToString("dd-MMM-yyyy")
+                                </td>
+
+                                <td>
+                                    @item.ToDate.ToString("dd-MMM-yyyy")
+                                </td>
+
+                                <td>
+
+                                    @if (item.Status == "Open")
+                                    {
+                                        <span class="badge bg-success">
+                                            Open
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">
+                                            Closed
+                                        </span>
+                                    }
+
+                                </td>
+
+                                <td class="text-center">
+
+                                    <a href="@Url.Action("Edit", "MISWork", new { id = item.MISWorkID })"
+                                       class="btn btn-warning btn-sm">
+
+                                        <i class="fa fa-edit"></i>
+
+                                        Edit
+
+                                    </a>
+
+                                    <a href="@Url.Action("Delete", "MISWork", new { id = item.MISWorkID })"
+                                       class="btn btn-danger btn-sm"
+                                       onclick="return confirm('Are you sure you want to delete this MIS Reporting Period?');">
+
+                                        <i class="fa fa-trash"></i>
+
+                                        Delete
+
+                                    </a>
+
+                                    @if (item.Status != "Open")
+                                    {
+                                        <a href="@Url.Action("Open", "MISWork", new { id = item.MISWorkID })"
+                                           class="btn btn-success btn-sm">
+
+                                            <i class="fa fa-unlock"></i>
+
+                                            Open
+
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-primary">
+
+                                            Current MIS
+
+                                        </span>
+                                    }
+
+                                </td>
+
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+
+                            <td colspan="6" class="text-center text-muted">
+
+                                No MIS Reporting Period Found.
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>

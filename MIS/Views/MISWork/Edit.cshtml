@@ -1,0 +1,133 @@
+@model MIS.Models.MISWorkMaster
+
+@{
+    ViewBag.Title = "Edit MIS Period";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+
+    <div class="row">
+
+        <div class="col-md-12">
+
+            <h2 class="mb-4">
+                Edit MIS Reporting Period
+            </h2>
+
+        </div>
+
+    </div>
+
+    @using (Html.BeginForm("Edit", "MISWork", FormMethod.Post))
+    {
+        @Html.HiddenFor(m => m.MISWorkID)
+
+        <div class="card shadow">
+
+            <div class="card-body">
+
+                <div class="row">
+
+                    <div class="col-md-6 mb-3">
+
+                        <label class="form-label">
+                            Title
+                        </label>
+
+                        @Html.TextBoxFor(m => m.Title,
+                        new
+                        {
+                            @class = "form-control"
+                        })
+
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+
+                        <label class="form-label">
+                            From Date
+                        </label>
+
+                        @Html.TextBoxFor(
+                        m => m.FromDate,
+                        "{0:yyyy-MM-dd}",
+                        new
+                        {
+                            type = "date",
+                            @class = "form-control"
+                        })
+
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+
+                        <label class="form-label">
+                            To Date
+                        </label>
+
+                        @Html.TextBoxFor(
+                        m => m.ToDate,
+                        "{0:yyyy-MM-dd}",
+                        new
+                        {
+                            type = "date",
+                            @class = "form-control"
+                        })
+
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+
+                        <label class="form-label">
+                            Status
+                        </label>
+
+                        @Html.DropDownListFor(
+                            m => m.Status,
+                            new SelectList(
+                                new[] { "Open", "Closed" },
+                                Model.Status
+                            ),
+                            new
+                            {
+                                @class = "form-control"
+                            })
+
+                    </div>
+
+                </div>
+
+                @if (ViewBag.Message != null)
+                {
+                    <script>
+                        Swal.fire({
+                            title: "Oops!",
+                            text: "@ViewBag.Message",
+                            icon: "error"
+                        });
+                    </script>
+                }
+
+                <button type="submit" class="btn btn-warning">
+
+                    <i class="fa fa-edit"></i>
+
+                    Update MIS Period
+
+                </button>
+
+                <a href="@Url.Action("Index","MISWork")"
+                   class="btn btn-secondary">
+
+                    Back
+
+                </a>
+
+            </div>
+
+        </div>
+
+    }
+
+</div>

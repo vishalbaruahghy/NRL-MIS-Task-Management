@@ -1,0 +1,211 @@
+@model MIS.Models.TaskAssignmentViewModel
+
+@{
+    ViewBag.Title = "Assign Weekly Task";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <h2>Assign Weekly Task</h2>
+
+        <a href="@Url.Action("Index","Task")"
+           class="btn btn-secondary">
+
+            <i class="fa fa-arrow-left"></i>
+
+            Back
+
+        </a>
+
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <script>
+            Swal.fire({
+                title: "Good job!",
+                text: "@TempData["Success"]",
+                icon: "success"
+            });
+        </script>
+    }
+
+    @if (ViewBag.Message != null)
+    {
+        <script>
+            Swal.fire({
+                title: "Oops!",
+                text: "@ViewBag.Message",
+                icon: "error"
+            });
+        </script>
+    }
+
+    <div class="card shadow">
+
+        <div class="card-body">
+
+            @using (Html.BeginForm("Create", "Task", FormMethod.Post))
+            {
+
+                @Html.HiddenFor(m => m.MISWorkID)
+
+                <div class="row">
+
+                    <!-- Employee -->
+
+                    <div class="col-md-12 mb-3">
+
+                        <label class="form-label">
+                            Employee
+                        </label>
+
+                        @Html.DropDownListFor(
+                            m => m.EmployeeID,
+                            ViewBag.EmployeeList as List<SelectListItem>,
+                            "-- Select Employee --",
+                            new { @class = "form-control" })
+
+                        @Html.ValidationMessageFor(m => m.EmployeeID, "", new { @class = "text-danger" })
+
+                    </div>
+
+                    <!-- Status -->
+
+                    <div class="col-md-12 mb-3">
+
+                        <label class="form-label">
+                            Status
+                        </label>
+
+                        <input type="text"
+                               class="form-control"
+                               value="Assigned"
+                               readonly />
+
+                    </div>
+
+                    <!-- Task List -->
+
+                    <div class="col-md-12 mb-3">
+
+                        <label class="form-label">
+                            Task List <span class="text-danger">*</span>
+                        </label>
+
+                        <div id="taskContainer">
+
+                            <!-- First task row — indexed so MVC always binds as List<string> -->
+                            <div class="input-group mb-2" id="taskRow_0">
+
+                                <input type="text"
+                                       name="TaskTitles[0]"
+                                       id="TaskTitles_0"
+                                       class="form-control"
+                                       placeholder="Enter Task Name" />
+
+                                <button type="button"
+                                        class="btn btn-success"
+                                        onclick="addTaskRow()">
+                                    + Add Task
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Description -->
+
+                    <div class="col-md-12 mb-4">
+
+                        <label class="form-label">
+                            Description (Optional)
+                        </label>
+
+                        @Html.TextAreaFor(
+                            m => m.Description,
+                            new
+                            {
+                                @class = "form-control",
+                                rows = 4,
+                                placeholder = "Enter Description"
+                            })
+
+                    </div>
+
+                </div>
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    <i class="fa fa-save"></i>
+
+                    Assign Tasks
+
+                </button>
+
+                <a href="@Url.Action("Index","Task")"
+                   class="btn btn-secondary">
+
+                    Cancel
+
+                </a>
+
+            }
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    var taskIndex = 1;
+
+    function addTaskRow() {
+        var container = document.getElementById("taskContainer");
+        if (container == null) return;
+
+        var idx = taskIndex++;
+
+        var div = document.createElement("div");
+        div.className = "input-group mb-2";
+        div.id = "taskRow_" + idx;
+
+        var input = document.createElement("input");
+        input.type = "text";
+        input.name = "TaskTitles[" + idx + "]";
+        input.id = "TaskTitles_" + idx;
+        input.className = "form-control";
+        input.placeholder = "Enter Task Name";
+
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-danger";
+        btn.textContent = "Remove";
+        btn.addEventListener("click", function () {
+            div.remove();
+            reindexTaskRows();
+        });
+
+        div.appendChild(input);
+        div.appendChild(btn);
+        container.appendChild(div);
+    }
+
+    function reindexTaskRows() {
+        var inputs = document.querySelectorAll('#taskContainer input[type="text"]');
+        for (var i = 0; i < inputs.length; i++) {
+            inputs[i].setAttribute('name', 'TaskTitles[' + i + ']');
+            inputs[i].setAttribute('id', 'TaskTitles_' + i);
+        }
+        taskIndex = inputs.length;
+    }
+
+</script>

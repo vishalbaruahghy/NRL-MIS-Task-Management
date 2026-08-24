@@ -1,0 +1,1147 @@
+USE [EmployeeTaskManagementDB]
+GO
+/****** Object:  StoredProcedure [dbo].[sp_MIS]    Script Date: 16-07-2026 13:59:19 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+
+ALTER PROCEDURE [dbo].[sp_MIS]
+(
+    @opt VARCHAR(10)='',
+
+    -------------------------------------------------
+    -- UserMaster
+    -------------------------------------------------
+    @UserID INT=NULL,
+    @Username VARCHAR(50)=NULL,
+    @Password VARCHAR(100)=NULL,
+    @UserType VARCHAR(20)=NULL,
+
+    -------------------------------------------------
+    -- EmployeeMaster
+    -------------------------------------------------
+    @EmployeeID INT=NULL,
+    @FullName VARCHAR(100)=NULL,
+    @Email VARCHAR(100)=NULL,
+    @Phone VARCHAR(15)=NULL,
+    @Department VARCHAR(100)=NULL,
+    @Designation VARCHAR(100)=NULL,
+
+    -------------------------------------------------
+    -- MISWorkMaster
+    -------------------------------------------------
+    @MISWorkID INT=NULL,
+    @Title VARCHAR(200)=NULL,
+    @FromDate DATE=NULL,
+    @ToDate DATE=NULL,
+
+    -------------------------------------------------
+    -- TaskMaster
+    -------------------------------------------------
+    @TaskID INT=NULL,
+    @SubmissionID INT = 0,
+    @TaskTitle VARCHAR(200)=NULL,
+    @Description VARCHAR(MAX)=NULL,
+
+    -------------------------------------------------
+-- TaskSubmission
+-------------------------------------------------
+@Comment VARCHAR(MAX)=NULL,
+
+@DoneDate DATETIME=NULL,
+@SaveType VARCHAR(20)=NULL,
+@IsCompleted BIT=NULL,
+@IsActive BIT = NULL,
+
+-------------------------------------------------
+-- Common
+-------------------------------------------------
+@Status VARCHAR(20)=NULL,
+@CreatedBy INT=NULL,
+@CreatedDate DATETIME=NULL
+)
+AS
+BEGIN
+
+SET NOCOUNT ON;
+
+-------------------------------------------------
+-- 1. ADMIN LOGIN
+-------------------------------------------------
+-------------------------------------------------
+-- 2. EMPLOYEE LOGIN
+-------------------------------------------------
+-------------------------------------------------
+-- 1. LOGIN
+-------------------------------------------------
+
+IF(@opt='1')
+BEGIN
+
+    SELECT *
+    FROM UserMaster
+    WHERE Username = @Username
+      AND Password = @Password;
+
+END
+
+-------------------------------------------------
+-- 20. DASHBOARD COUNTS
+-------------------------------------------------
+
+IF(@opt='20')
+BEGIN
+
+    SELECT
+
+    (
+        SELECT COUNT(*)
+        FROM EmployeeMaster
+    ) AS TotalEmployees,
+
+    (
+        SELECT COUNT(*)
+        FROM MISWorkMaster
+        WHERE Status='Open'
+    ) AS ActiveMIS,
+
+    (
+        SELECT COUNT(*)
+        FROM TaskMaster
+    ) AS AssignedTasks,
+
+    (
+        SELECT COUNT(*)
+        FROM TaskSubmission
+        WHERE Status='Submitted'
+    ) AS SubmittedTasks,
+
+    (
+        SELECT COUNT(*)
+        FROM TaskSubmission
+        WHERE Status IN ('Pending','Draft')
+    ) AS PendingTasks;
+
+END
+
+-------------------------------------------------
+-- 30. ADD EMPLOYEE
+-------------------------------------------------
+
+IF(@opt='30')
+BEGIN
+
+    BEGIN TRY
+
+        BEGIN TRANSACTION;
+
+        IF EXISTS
+        (
+            SELECT 1
+            FROM UserMaster
+            WHERE Username=@Username
+        )
+        BEGIN
+
+            SELECT
+                0 AS Result,
+                'Username already exists.' AS Message;
+
+            ROLLBACK TRANSACTION;
+            RETURN;
+
+        END
+
+        INSERT INTO UserMaster
+        (
+            Username,
+            Password,
+            UserType
+        )
+        VALUES
+        (
+            @Username,
+            @Password,
+            'Employee'
+        );
+
+        DECLARE @NewUserID INT;
+
+        SET @NewUserID = SCOPE_IDENTITY();
+
+        INSERT INTO EmployeeMaster
+        (
+            UserID,
+            FullName,
+            Email,
+            Phone,
+            Department,
+            Designation
+        )
+        VALUES
+        (
+            @NewUserID,
+            @FullName,
+            @Email,
+            @Phone,
+            @Department,
+            @Designation
+        );
+
+        COMMIT TRANSACTION;
+
+        SELECT
+            1 AS Result,
+            'Employee Added Successfully.' AS Message;
+
+    END TRY
+
+    BEGIN CATCH
+
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        SELECT
+            0 AS Result,
+            ERROR_MESSAGE() AS Message;
+
+    END CATCH
+
+END
+
+-------------------------------------------------
+-- 40. CREATE MIS REPORTING PERIOD
+-------------------------------------------------
+
+IF(@opt='40')
+BEGIN
+
+    BEGIN TRY
+
+        BEGIN TRANSACTION;
+
+        -------------------------------------------------
+        -- Only One Open MIS Period Allowed
+        -------------------------------------------------
+
+        IF(@Status='Open')
+        BEGIN
+
+            IF EXISTS
+            (
+                SELECT 1
+                FROM MISWorkMaster
+                WHERE Status='Open'
+            )
+            BEGIN
+
+                SELECT
+                    0 AS Result,
+                    'Another MIS Reporting Period is already Open. Please close it first.' AS Message;
+
+                ROLLBACK TRANSACTION;
+                RETURN;
+
+            END
+
+        END
+
+        -------------------------------------------------
+        -- Prevent Date Overlap
+        -------------------------------------------------
+
+        IF EXISTS
+        (
+            SELECT 1
+            FROM MISWorkMaster
+            WHERE
+            (
+                @FromDate BETWEEN FromDate AND ToDate
+                OR
+                @ToDate BETWEEN FromDate AND ToDate
+                OR
+                FromDate BETWEEN @FromDate AND @ToDate
+            )
+        )
+        BEGIN
+
+            SELECT
+                0 AS Result,
+                'MIS Reporting Period dates overlap with an existing period.' AS Message;
+
+            ROLLBACK TRANSACTION;
+            RETURN;
+
+        END
+
+        -------------------------------------------------
+        -- Insert MIS Period
+        -------------------------------------------------
+
+        INSERT INTO MISWorkMaster
+        (
+            Title,
+            FromDate,
+            ToDate,
+            Status,
+            CreatedBy,
+            CreatedDate
+        )
+        VALUES
+        (
+            @Title,
+            @FromDate,
+            @ToDate,
+            @Status,
+            @CreatedBy,
+            GETDATE()
+        );
+
+        COMMIT TRANSACTION;
+
+        SELECT
+            1 AS Result,
+            'MIS Reporting Period Created Successfully.' AS Message;
+
+    END TRY
+
+    BEGIN CATCH
+
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        SELECT
+            0 AS Result,
+            ERROR_MESSAGE() AS Message;
+
+    END CATCH
+
+END
+-------------------------------------------------
+-- 41. MIS REPORTING PERIOD LIST
+-------------------------------------------------
+
+IF(@opt='41')
+BEGIN
+
+    SELECT
+        MISWorkID,
+        Title,
+        FromDate,
+        ToDate,
+        Status,
+        CreatedBy,
+        CreatedDate
+
+    FROM MISWorkMaster
+
+    ORDER BY MISWorkID DESC;
+
+END
+-------------------------------------------------
+-- 42. GET MIS PERIOD BY ID
+-------------------------------------------------
+
+IF(@opt='42')
+BEGIN
+
+    SELECT
+        MISWorkID,
+        Title,
+        FromDate,
+        ToDate,
+        Status,
+        CreatedBy,
+        CreatedDate
+    FROM MISWorkMaster
+    WHERE MISWorkID=@MISWorkID;
+
+END
+-------------------------------------------------
+-- 43. UPDATE MIS REPORTING PERIOD
+-------------------------------------------------
+
+IF(@opt='43')
+BEGIN
+
+    BEGIN TRY
+
+        BEGIN TRANSACTION;
+
+        -- Check overlapping dates (excluding current record)
+        IF EXISTS
+        (
+            SELECT 1
+            FROM MISWorkMaster
+            WHERE MISWorkID <> @MISWorkID
+            AND
+            (
+                @FromDate BETWEEN FromDate AND ToDate
+                OR
+                @ToDate BETWEEN FromDate AND ToDate
+                OR
+                FromDate BETWEEN @FromDate AND @ToDate
+            )
+        )
+        BEGIN
+
+            SELECT
+                0 AS Result,
+                'MIS Reporting Period dates overlap with another record.' AS Message;
+
+            ROLLBACK TRANSACTION;
+            RETURN;
+
+        END
+
+        UPDATE MISWorkMaster
+
+        SET
+
+            Title=@Title,
+            FromDate=@FromDate,
+            ToDate=@ToDate,
+            Status=@Status
+
+        WHERE MISWorkID=@MISWorkID;
+
+        COMMIT TRANSACTION;
+
+        SELECT
+            1 AS Result,
+            'MIS Reporting Period Updated Successfully.' AS Message;
+
+    END TRY
+
+    BEGIN CATCH
+
+        IF @@TRANCOUNT>0
+            ROLLBACK TRANSACTION;
+
+        SELECT
+            0 AS Result,
+            ERROR_MESSAGE() AS Message;
+
+    END CATCH
+
+END
+-------------------------------------------------
+-- 44. DELETE MIS REPORTING PERIOD
+-------------------------------------------------
+
+IF(@opt='44')
+BEGIN
+
+    BEGIN TRY
+
+        BEGIN TRANSACTION;
+
+        -- Prevent deletion if tasks exist
+        IF EXISTS
+        (
+            SELECT 1
+            FROM TaskMaster
+            WHERE MISWorkID=@MISWorkID
+        )
+        BEGIN
+
+            SELECT
+                0 AS Result,
+                'Cannot delete. Tasks already exist for this MIS Period.' AS Message;
+
+            ROLLBACK TRANSACTION;
+            RETURN;
+
+        END
+
+        DELETE FROM MISWorkMaster
+        WHERE MISWorkID=@MISWorkID;
+
+        COMMIT TRANSACTION;
+
+        SELECT
+            1 AS Result,
+            'MIS Reporting Period Deleted Successfully.' AS Message;
+
+    END TRY
+
+    BEGIN CATCH
+
+        IF @@TRANCOUNT>0
+            ROLLBACK TRANSACTION;
+
+        SELECT
+            0 AS Result,
+            ERROR_MESSAGE() AS Message;
+
+    END CATCH
+
+END
+-------------------------------------------------
+-- 45. OPEN MIS REPORTING PERIOD
+-------------------------------------------------
+
+IF(@opt='45')
+BEGIN
+
+    BEGIN TRY
+
+        BEGIN TRANSACTION;
+
+        -- Close all MIS Periods
+
+        UPDATE MISWorkMaster
+        SET Status='Closed';
+
+        -- Open Selected MIS Period
+
+        UPDATE MISWorkMaster
+        SET Status='Open'
+        WHERE MISWorkID=@MISWorkID;
+
+        COMMIT TRANSACTION;
+
+        SELECT
+            1 AS Result,
+            'MIS Reporting Period Opened Successfully.' AS Message;
+
+    END TRY
+
+    BEGIN CATCH
+
+        IF @@TRANCOUNT>0
+            ROLLBACK TRANSACTION;
+
+        SELECT
+            0 AS Result,
+            ERROR_MESSAGE() AS Message;
+
+    END CATCH
+
+END
+-------------------------------------------------
+-- 50. GET OPEN MIS ID
+-------------------------------------------------
+
+IF(@opt='50')
+BEGIN
+
+    SELECT TOP 1
+        MISWorkID
+    FROM MISWorkMaster
+    WHERE Status = 'Open'
+    ORDER BY MISWorkID DESC;
+
+END
+-------------------------------------------------
+-- 51. GET OPEN MIS PERIOD
+-------------------------------------------------
+
+IF(@opt='51')
+BEGIN
+
+    SELECT
+        MISWorkID,
+        Title
+    FROM MISWorkMaster
+    WHERE Status='Open'
+    ORDER BY MISWorkID DESC;
+
+END
+-------------------------------------------------
+-- 52. GET EMPLOYEE LIST
+-------------------------------------------------
+
+IF(@opt='52')
+BEGIN
+
+    SELECT
+        EmployeeID,
+        FullName
+    FROM EmployeeMaster
+    ORDER BY FullName;
+
+END
+-------------------------------------------------
+-- 53. ASSIGN WEEKLY TASK
+-------------------------------------------------
+
+IF(@opt='53')
+BEGIN
+
+    BEGIN TRY
+
+        BEGIN TRANSACTION;
+
+        ------------------------------------------
+        -- CHECK DUPLICATE TASK
+        ------------------------------------------
+
+        IF EXISTS
+        (
+            SELECT 1
+            FROM TaskMaster
+            WHERE MISWorkID=@MISWorkID
+            AND EmployeeID=@EmployeeID
+            AND TaskTitle=@TaskTitle
+        )
+        BEGIN
+
+            SELECT
+                0 AS Result,
+                'This task is already assigned to this employee for the selected MIS Period.' AS Message;
+
+            ROLLBACK TRANSACTION;
+            RETURN;
+
+        END
+        ------------------------------------------
+-- CHECK EMPLOYEE FINAL SUBMISSION
+------------------------------------------
+
+IF EXISTS
+(
+    SELECT 1
+    FROM TaskSubmission TS
+    INNER JOIN TaskMaster TM
+        ON TS.TaskID = TM.TaskID
+    WHERE TM.MISWorkID = @MISWorkID
+      AND TM.EmployeeID = @EmployeeID
+      AND TS.Status = 'Submitted'
+)
+BEGIN
+
+    SELECT
+        0 AS Result,
+        'This employee has already submitted all tasks for the current MIS Reporting Period. New tasks cannot be assigned.' AS Message;
+
+    ROLLBACK TRANSACTION;
+    RETURN;
+
+END
+
+        ------------------------------------------
+        -- INSERT TASK
+        ------------------------------------------
+
+        INSERT INTO TaskMaster
+        (
+            MISWorkID,
+            EmployeeID,
+            TaskTitle,
+            Description,
+            CreatedBy,
+            CreatedDate
+        )
+        VALUES
+        (
+            @MISWorkID,
+            @EmployeeID,
+            @TaskTitle,
+            @Description,
+            @CreatedBy,
+            GETDATE()
+        );
+
+        COMMIT TRANSACTION;
+
+        SELECT
+            1 AS Result,
+            'Task Assigned Successfully.' AS Message;
+
+    END TRY
+
+    BEGIN CATCH
+
+        IF @@TRANCOUNT>0
+            ROLLBACK TRANSACTION;
+
+        SELECT
+            0 AS Result,
+            ERROR_MESSAGE() AS Message;
+
+    END CATCH
+
+END
+-------------------------------------------------
+-------------------------------------------------
+-- 54. ASSIGNED TASK LIST
+-------------------------------------------------
+
+IF(@opt='54')
+BEGIN
+
+    SELECT
+
+        TM.TaskID,
+        MW.Title AS MISPeriod,
+        EM.FullName,
+        TM.TaskTitle,
+        TM.IsActive,
+        ISNULL(TM.Description,'') AS Description,
+        TM.CreatedDate
+
+    FROM TaskMaster TM
+
+    INNER JOIN EmployeeMaster EM
+        ON TM.EmployeeID = EM.EmployeeID
+
+    INNER JOIN MISWorkMaster MW
+        ON TM.MISWorkID = MW.MISWorkID
+
+    ORDER BY
+        EM.FullName,
+        TM.TaskID;
+
+END
+-------------------------------------------------
+-- 55. GET TASK BY ID
+-------------------------------------------------
+
+IF(@opt='55')
+BEGIN
+
+    SELECT
+        TaskID,
+        MISWorkID,
+        EmployeeID,
+        TaskTitle,
+        Description
+
+    FROM TaskMaster
+
+    WHERE TaskID=@TaskID;
+
+END
+-------------------------------------------------
+-- 56. UPDATE ASSIGNED TASK
+-------------------------------------------------
+
+IF(@opt='56')
+BEGIN
+
+    UPDATE TaskMaster
+
+    SET
+
+        EmployeeID=@EmployeeID,
+        TaskTitle=@TaskTitle,
+        Description=@Description
+
+    WHERE TaskID=@TaskID;
+
+    SELECT
+        1 AS Result,
+        'Task Updated Successfully.' AS Message;
+
+END
+-------------------------------------------------
+-- 57. GET TASK DETAILS
+-------------------------------------------------
+
+IF(@opt='57')
+BEGIN
+
+    SELECT
+        TM.TaskID,
+        EM.FullName AS EmployeeName,
+        MW.Title AS MISPeriod,
+        MW.FromDate,
+        MW.ToDate,
+        TM.TaskTitle,
+        TM.Description,
+        TM.IsActive,
+
+        CASE
+            WHEN EXISTS
+            (
+                SELECT 1
+                FROM TaskSubmission TS
+                WHERE TS.TaskID = TM.TaskID
+            )
+            THEN 1
+            ELSE 0
+        END AS IsStarted
+
+    FROM TaskMaster TM
+
+    INNER JOIN EmployeeMaster EM
+        ON TM.EmployeeID = EM.EmployeeID
+
+    INNER JOIN MISWorkMaster MW
+        ON TM.MISWorkID = MW.MISWorkID
+
+    WHERE TM.TaskID=@TaskID;
+
+END
+-------------------------------------------------
+-- 58. UPDATE TASK
+-------------------------------------------------
+
+IF(@opt='58')
+BEGIN
+
+    -------------------------------------------------
+    -- Prevent Active -> Inactive if employee started
+    -------------------------------------------------
+
+    IF EXISTS
+(
+    SELECT 1
+    FROM TaskSubmission
+    WHERE TaskID = @TaskID
+      AND Status IN ('Draft','Submitted')
+)
+AND @IsActive = 0
+AND EXISTS
+(
+    SELECT 1
+    FROM TaskMaster
+    WHERE TaskID = @TaskID
+      AND IsActive = 1
+)
+BEGIN
+
+    SELECT
+        0 AS Result,
+        'Employee has already started this task. Status cannot be changed to Inactive.' AS Message;
+
+    RETURN;
+
+END
+    -------------------------------------------------
+    -- Update Task
+    -------------------------------------------------
+
+    UPDATE TaskMaster
+    SET
+        TaskTitle=@TaskTitle,
+        Description=@Description,
+        IsActive=@IsActive
+    WHERE TaskID=@TaskID;
+
+    SELECT
+        1 AS Result,
+        'Task updated successfully.' AS Message;
+
+END
+-- ==========================================
+-- EMPLOYEE DASHBOARD
+-- ==========================================
+IF(@opt='70')
+BEGIN
+
+    SELECT TOP 1
+
+        MW.Title AS CurrentMIS,
+
+        COUNT(TM.TaskID) AS TotalAssigned,
+
+        SUM(
+            CASE
+                WHEN ISNULL(TS.IsCompleted,0)=1
+                THEN 1
+                ELSE 0
+            END
+        ) AS Completed,
+
+        SUM(
+            CASE
+                WHEN ISNULL(TS.IsCompleted,0)=0
+                THEN 1
+                ELSE 0
+            END
+        ) AS Pending,
+
+        CASE
+            WHEN COUNT(CASE WHEN TS.Status='Draft' THEN 1 END)>0
+            THEN CAST(1 AS BIT)
+            ELSE CAST(0 AS BIT)
+        END AS DraftSaved,
+
+        CASE
+            WHEN COUNT(CASE WHEN TS.Status='Submitted' THEN 1 END)>0
+            THEN 'Submitted'
+
+            WHEN COUNT(CASE WHEN TS.Status='Draft' THEN 1 END)>0
+            THEN 'Draft Saved'
+
+            ELSE 'Not Submitted'
+        END AS SubmissionStatus
+
+    FROM TaskMaster TM
+
+    INNER JOIN MISWorkMaster MW
+        ON TM.MISWorkID = MW.MISWorkID
+
+    LEFT JOIN TaskSubmission TS
+        ON TM.TaskID = TS.TaskID
+       AND TS.EmployeeID = @EmployeeID
+
+    WHERE
+        TM.EmployeeID = @EmployeeID
+        AND MW.Status='Open'
+
+    GROUP BY
+        MW.Title;
+
+END
+--==========================================
+-- GET EMPLOYEE TASKS
+--==========================================
+IF(@opt='71')
+BEGIN
+
+    SELECT
+
+        TM.TaskID,
+
+        MW.Title AS MISPeriod,
+
+        TM.TaskTitle,
+
+        ISNULL(TS.Comment,'') AS Comment,
+
+        TS.DoneDate,
+
+        ISNULL(TS.IsCompleted,0) AS IsCompleted
+
+    FROM TaskMaster TM
+
+    INNER JOIN MISWorkMaster MW
+        ON TM.MISWorkID = MW.MISWorkID
+
+    LEFT JOIN TaskSubmission TS
+        ON TM.TaskID = TS.TaskID
+        AND TS.EmployeeID = @EmployeeID
+
+    WHERE
+
+    TM.EmployeeID = @EmployeeID
+
+    AND MW.Status = 'Open'
+
+    AND TM.IsActive = 1
+
+    ORDER BY TM.TaskID;
+
+END
+--==========================================
+-- SAVE DRAFT / FINAL SUBMIT
+--==========================================
+IF(@opt='72' OR @opt='73')
+BEGIN
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM TaskSubmission
+        WHERE TaskID=@TaskID
+        AND EmployeeID=@EmployeeID
+    )
+    BEGIN
+
+       UPDATE TaskSubmission
+SET
+    Comment=@Comment,
+    DoneDate=@DoneDate,
+    SaveType=@SaveType,
+    Status=@Status,
+    IsCompleted=@IsCompleted,
+    SubmittedDate =
+        CASE
+            WHEN @SaveType='Submitted'
+            THEN GETDATE()
+            ELSE SubmittedDate
+        END
+
+        WHERE TaskID=@TaskID
+        AND EmployeeID=@EmployeeID;
+
+    END
+    ELSE
+    BEGIN
+
+  INSERT INTO TaskSubmission
+(
+    TaskID,
+    EmployeeID,
+    Comment,
+    DoneDate,
+    SaveType,
+    SubmittedDate,
+    Status,
+    IsCompleted
+)
+VALUES
+(
+    @TaskID,
+    @EmployeeID,
+    @Comment,
+    @DoneDate,
+    @SaveType,
+
+    CASE
+        WHEN @SaveType='Submitted'
+        THEN GETDATE()
+        ELSE NULL
+    END,
+
+    @Status,
+    @IsCompleted
+);
+
+    END
+
+    SELECT
+        1 AS Result,
+        'Saved Successfully.' AS Message;
+END
+IF(@opt='74')
+BEGIN
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM TaskMaster TM
+        INNER JOIN MISWorkMaster MW
+            ON TM.MISWorkID = MW.MISWorkID
+        WHERE TM.EmployeeID = @EmployeeID
+          AND CAST(GETDATE() AS DATE)
+              BETWEEN MW.FromDate AND MW.ToDate
+          AND MW.Status='Open'
+    )
+        SELECT CAST(1 AS BIT);
+    ELSE
+        SELECT CAST(0 AS BIT);
+
+END
+-------------------------------------------------------
+-- ADMIN : SUBMITTED TASKS LIST
+-------------------------------------------------------
+ELSE IF (@opt='81')
+BEGIN
+
+    SELECT
+
+        MAX(TS.SubmissionID) AS SubmissionID,
+
+        EM.EmployeeID,
+
+        EM.FullName AS EmployeeName,
+
+        MW.Title AS MISPeriod,
+
+        COUNT(TS.TaskID) AS TotalTasks,
+
+        MAX(TS.SubmittedDate) AS SubmittedDate,
+
+        MAX(TS.Status) AS Status
+
+    FROM TaskSubmission TS
+
+    INNER JOIN EmployeeMaster EM
+        ON TS.EmployeeID = EM.EmployeeID
+
+    INNER JOIN TaskMaster TM
+        ON TS.TaskID = TM.TaskID
+
+    INNER JOIN MISWorkMaster MW
+        ON TM.MISWorkID = MW.MISWorkID
+
+    WHERE TS.SaveType='Submitted'
+
+    GROUP BY
+
+        EM.EmployeeID,
+        EM.FullName,
+        MW.Title
+
+    ORDER BY
+
+        MAX(TS.SubmittedDate) DESC;
+
+END
+ELSE IF (@opt='82')
+BEGIN
+
+    SELECT
+        TS.SubmissionID,
+        EM.EmployeeID,
+        EM.FullName AS EmployeeName,
+        MW.Title AS MISPeriod,
+        TM.TaskTitle,
+        TS.IsCompleted,
+        TS.Comment,
+        TS.DoneDate,
+        TS.Status,
+        TS.SubmittedDate
+
+    FROM TaskSubmission TS
+
+    INNER JOIN TaskMaster TM
+        ON TS.TaskID = TM.TaskID
+
+    INNER JOIN EmployeeMaster EM
+        ON TS.EmployeeID = EM.EmployeeID
+
+    INNER JOIN MISWorkMaster MW
+        ON TM.MISWorkID = MW.MISWorkID
+
+    WHERE TS.SubmissionID = @SubmissionID
+
+    ORDER BY TM.TaskID;
+
+END
+-------------------------------------------------
+-- CHECK SUBMISSION FOR CURRENT OPEN MIS ONLY
+-------------------------------------------------
+
+ELSE IF(@opt='83')
+BEGIN
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM TaskSubmission TS
+
+        INNER JOIN TaskMaster TM
+            ON TS.TaskID = TM.TaskID
+
+        INNER JOIN MISWorkMaster MW
+            ON TM.MISWorkID = MW.MISWorkID
+
+        WHERE TS.EmployeeID = @EmployeeID
+          AND TS.Status = 'Submitted'
+          AND MW.Status = 'Open'
+    )
+        SELECT CAST(1 AS BIT);
+    ELSE
+        SELECT CAST(0 AS BIT);
+
+END
+ELSE IF(@opt='84')
+BEGIN
+
+    SELECT
+        MW.Title AS MISPeriod,
+        MAX(TS.SubmittedDate) AS SubmittedDate,
+        COUNT(*) AS TotalTasks,
+        SUM(CASE WHEN TS.IsCompleted = 1 THEN 1 ELSE 0 END) AS CompletedTasks,
+        SUM(CASE WHEN TS.IsCompleted = 0 THEN 1 ELSE 0 END) AS PendingTasks,
+        MAX(TS.Status) AS Status
+    FROM TaskSubmission TS
+    INNER JOIN TaskMaster TM
+        ON TS.TaskID = TM.TaskID
+    INNER JOIN MISWorkMaster MW
+        ON TM.MISWorkID = MW.MISWorkID
+    WHERE TS.EmployeeID = @EmployeeID
+      AND TS.Status = 'Submitted'
+    GROUP BY MW.Title
+    ORDER BY MAX(TS.SubmittedDate) DESC;
+
+END
+
+
+END

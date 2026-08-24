@@ -1,0 +1,162 @@
+@model MIS.Models.DashboardModel
+@{
+    ViewBag.Title = "Admin Dashboard";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="mb-5 d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+        <h3 class="fw-bold mb-1">Admin Dashboard</h3>
+        <p class="text-muted mb-0">Welcome, <span class="fw-bold text-primary">Dr. Anil Sharma</span></p>
+    </div>
+    <div class="bg-white px-4 py-2 rounded shadow-sm border mt-3 mt-md-0 d-flex align-items-center">
+        <i class="bi bi-calendar-event text-primary fs-4 me-3"></i>
+        <div>
+            <div class="fw-bold fs-6">Today</div>
+            <div class="text-muted small">@DateTime.Now.ToString("dd MMM yyyy, dddd")</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-5">
+    
+    <!-- Total Employees -->
+    <div class="col-lg-4 dash-card-container">
+        <div class="card border-0 shadow-sm dash-card bg-white h-100">
+            <div class="card-body">
+                <div class="dash-icon bg-primary bg-opacity-10 text-primary mb-3" style="width:45px; height:45px; font-size:1.2rem;">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+                <h6 class="fw-bold text-dark mb-2">Total Employees</h6>
+                <h2 class="fw-bold text-primary mb-3">@Model.TotalEmployees</h2>
+                <div class="d-flex justify-content-between align-items-center mt-auto border-top pt-3">
+                    <small class="text-muted">Active Employees</small>
+                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill">@Model.TotalEmployees</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active MIS Period -->
+    <div class="col-lg-4 dash-card-container">
+        <div class="card border-0 shadow-sm dash-card bg-white h-100">
+            <div class="card-body">
+                <div class="dash-icon bg-success bg-opacity-10 text-success mb-3" style="width:45px; height:45px; font-size:1.2rem;">
+                    <i class="bi bi-calendar-check"></i>
+                </div>
+                <h6 class="fw-bold text-dark mb-2">Active MIS Period</h6>
+                <h2 class="fw-bold text-success mb-3">@Model.ActiveMIS</h2>
+                <div class="d-flex justify-content-between align-items-center mt-auto border-top pt-3">
+                    <small class="text-muted">Ongoing</small>
+                    <span class="badge bg-success bg-opacity-10 text-success rounded-pill">@Model.ActiveMIS</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assigned Tasks -->
+    <div class="col-lg-4 dash-card-container">
+        <div class="card border-0 shadow-sm dash-card bg-white h-100">
+            <div class="card-body">
+                <div class="dash-icon bg-warning bg-opacity-10 text-warning mb-3" style="width:45px; height:45px; font-size:1.2rem;">
+                    <i class="bi bi-card-checklist"></i>
+                </div>
+                <h6 class="fw-bold text-dark mb-2">Assigned Tasks</h6>
+                <h2 class="fw-bold text-warning mb-3">@Model.AssignedTasks</h2>
+                <div class="d-flex justify-content-between align-items-center mt-auto border-top pt-3">
+                    <small class="text-muted">This MIS Period</small>
+                    <span class="badge bg-warning bg-opacity-10 text-warning rounded-pill">@Model.AssignedTasks</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Submitted Tasks -->
+    <div class="col-lg-6 dash-card-container">
+        <div class="card border-0 shadow-sm dash-card bg-white h-100">
+            <div class="card-body">
+                <div class="dash-icon bg-danger bg-opacity-10 text-danger mb-3" style="width:45px; height:45px; font-size:1.2rem;">
+                    <i class="bi bi-send-fill"></i>
+                </div>
+                <h6 class="fw-bold text-dark mb-2">Submitted Tasks</h6>
+                <h2 class="fw-bold text-info mb-3">@Model.SubmittedTasks</h2>
+                <div class="d-flex justify-content-between align-items-center mt-auto border-top pt-3">
+                    <small class="text-muted">Completed by Employees</small>
+                    <span class="badge bg-info bg-opacity-10 text-info rounded-pill">@Model.SubmittedTasks</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Tasks -->
+    <div class="col-lg-6 dash-card-container">
+        <div class="card border-0 shadow-sm dash-card bg-white h-100">
+            <div class="card-body">
+                <div class="dash-icon text-dark mb-3" style="width:45px; height:45px; font-size:1.2rem; background-color:#F3E8FF; color:#A855F7 !important;">
+                    <i class="bi bi-hourglass-split"></i>
+                </div>
+                <h6 class="fw-bold text-dark mb-2">Pending Tasks</h6>
+                <h2 class="fw-bold text-danger mb-3">@Model.PendingTasks</h2>
+                <div class="d-flex justify-content-between align-items-center mt-auto border-top pt-3">
+                    <small class="text-muted">Awaiting Submission</small>
+                    <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill">@Model.PendingTasks</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Quick Actions Panel -->
+<h5 class="fw-bold mb-3"><i class="bi bi-lightning-charge-fill text-primary"></i> Quick Actions</h5>
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <div class="row g-4">
+            
+            <div class="col-lg-3 col-md-6">
+                <a href="@Url.Action("Index", "MISWork")" class="text-decoration-none text-dark">
+                    <div class="quick-action-card p-3 border rounded h-100 position-relative" style="background-color: #F8FAFC; border-color: #E2E8F0 !important;">
+                        <i class="bi bi-calendar-plus fs-3 text-primary mb-2 d-block"></i>
+                        <h6 class="fw-bold text-primary mb-1">Create MIS Period</h6>
+                        <p class="text-muted small mb-0">Add new MIS reporting period</p>
+                        <i class="bi bi-chevron-right position-absolute top-50 end-0 translate-middle-y me-3 text-primary d-md-none"></i>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-lg-3 col-md-6">
+                <a href="@Url.Action("Index", "Task")" class="text-decoration-none text-dark">
+                    <div class="quick-action-card p-3 border rounded h-100 position-relative" style="background-color: #F0FDF4; border-color: #BBF7D0 !important;">
+                        <i class="bi bi-card-checklist fs-3 text-success mb-2 d-block"></i>
+                        <h6 class="fw-bold text-success mb-1">Assign Tasks</h6>
+                        <p class="text-muted small mb-0">Assign tasks to employees</p>
+                        <i class="bi bi-chevron-right position-absolute top-50 end-0 translate-middle-y me-3 text-success d-md-none"></i>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-lg-3 col-md-6">
+                <a href="@Url.Action("SubmittedTasks", "Admin")" class="text-decoration-none text-dark">
+                    <div class="quick-action-card p-3 border rounded h-100 position-relative" style="background-color: #FFFBEB; border-color: #FEF3C7 !important;">
+                        <i class="bi bi-file-earmark-check fs-3 text-warning mb-2 d-block"></i>
+                        <h6 class="fw-bold text-warning mb-1">View Submitted Tasks</h6>
+                        <p class="text-muted small mb-0">Review submitted tasks</p>
+                        <i class="bi bi-chevron-right position-absolute top-50 end-0 translate-middle-y me-3 text-warning d-md-none"></i>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-lg-3 col-md-6">
+                <a href="@Url.Action("Logout", "Login")" class="text-decoration-none text-dark">
+                    <div class="quick-action-card p-3 border rounded h-100 position-relative" style="background-color: #FEF2F2; border-color: #FECACA !important;">
+                        <i class="bi bi-box-arrow-right fs-3 text-danger mb-2 d-block"></i>
+                        <h6 class="fw-bold text-danger mb-1">Logout</h6>
+                        <p class="text-muted small mb-0">Sign out securely</p>
+                        <i class="bi bi-chevron-right position-absolute top-50 end-0 translate-middle-y me-3 text-danger d-md-none"></i>
+                    </div>
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>

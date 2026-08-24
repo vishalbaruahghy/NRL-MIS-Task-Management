@@ -1,0 +1,150 @@
+@model MIS.Models.EditTaskModel
+
+@{
+    ViewBag.Title = "Update Task";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Update Task</h2>
+        <a href="@Url.Action("Index", "Task")" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i> Back
+        </a>
+    </div>
+
+    @* Business rule warning: employee has already started *@
+    @if (Model.HasStarted)
+    {
+        <div class="alert alert-warning d-flex align-items-center mb-4" role="alert">
+            <i class="fa fa-exclamation-triangle me-2"></i>
+            <div>
+                <strong>Note:</strong> This employee has already started working on this task.
+                Changing the status to <strong>Inactive</strong> is not allowed.
+            </div>
+        </div>
+    }
+
+    @* Error message from POST (business rule violation) *@
+    @if (ViewBag.Message != null)
+    {
+        <script>
+            Swal.fire({
+                title: "Oops!",
+                text: "@ViewBag.Message",
+                icon: "error"
+            });
+        </script>
+    }
+
+    <div class="card shadow">
+        <div class="card-body p-4">
+
+            @using (Html.BeginForm("EditTask", "Task", FormMethod.Post))
+            {
+                @Html.HiddenFor(m => m.TaskID)
+                @Html.HiddenFor(m => m.HasStarted)
+
+                <div class="row">
+
+                    @* ── Employee (Read-only) ── *@
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Employee</label>
+                        <input type="text"
+                               class="form-control"
+                               value="@Model.EmployeeName"
+                               readonly />
+                    </div>
+
+                    @* ── MIS Period (Read-only) ── *@
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">MIS Period</label>
+                        <input type="text"
+                               class="form-control"
+                               value="@Model.MISPeriod"
+                               readonly />
+                    </div>
+
+                    @* ── Task Name ── *@
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label fw-semibold">
+                            Task Name <span class="text-danger">*</span>
+                        </label>
+                        @Html.TextBoxFor(m => m.TaskTitle,
+                            new { @class = "form-control", placeholder = "Enter task name" })
+                    </div>
+
+                    @* ── Description ── *@
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label fw-semibold">Description</label>
+                        @Html.TextAreaFor(m => m.Description,
+                            new { @class = "form-control", rows = 4, placeholder = "Enter description" })
+                    </div>
+
+                    @* ── Status ── *@
+                    <div class="col-md-12 mb-4">
+                        <label class="form-label fw-semibold d-block">Status</label>
+
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input"
+                                   type="radio"
+                                   name="Status"
+                                   id="statusActive"
+                                   value="Active"
+                                   @(Model.Status == "Active" ? "checked" : "") />
+                            <label class="form-check-label" for="statusActive">
+                                <span class="badge bg-success fs-6">Active</span>
+                            </label>
+                        </div>
+
+                        <div class="form-check form-check-inline">
+                            @if (Model.HasStarted)
+                            {
+                                @* Inactive is disabled — employee has started *@
+                                <input class="form-check-input"
+                                       type="radio"
+                                       name="Status"
+                                       id="statusInactive"
+                                       value="Inactive"
+                                       disabled
+                                       @(Model.Status == "Inactive" ? "checked" : "") />
+                                <label class="form-check-label text-muted" for="statusInactive">
+                                    <span class="badge bg-secondary fs-6">Inactive</span>
+                                    <small class="text-danger ms-1">
+                                        <i class="fa fa-lock"></i> Not allowed (task in progress)
+                                    </small>
+                                </label>
+                            }
+                            else
+                            {
+                                <input class="form-check-input"
+                                       type="radio"
+                                       name="Status"
+                                       id="statusInactive"
+                                       value="Inactive"
+                                       @(Model.Status == "Inactive" ? "checked" : "") />
+                                <label class="form-check-label" for="statusInactive">
+                                    <span class="badge bg-danger fs-6">Inactive</span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+
+                </div>
+
+                @* ── Buttons ── *@
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-warning px-4">
+                        <i class="fa fa-save me-1"></i> Update Task
+                    </button>
+                    <a href="@Url.Action("Index", "Task")" class="btn btn-secondary px-4">
+                        Cancel
+                    </a>
+                </div>
+            }
+
+        </div>
+    </div>
+
+</div>

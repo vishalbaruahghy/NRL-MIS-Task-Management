@@ -1,0 +1,167 @@
+@model List<MIS.Models.AssignedTaskModel>
+
+@{
+    ViewBag.Title = "Assigned Weekly Tasks";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    // Group tasks by Employee so each employee shows once with a numbered task list
+    var grouped = Model != null
+        ? Model.GroupBy(t => new { t.FullName, t.MISPeriod })
+               .ToList()
+        : null;
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <h2>Assigned Weekly Tasks</h2>
+
+        <a href="@Url.Action("Create","Task")"
+           class="btn btn-primary">
+
+            <i class="fa fa-plus"></i>
+
+            Assign New Task
+
+        </a>
+
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <script>
+            Swal.fire({
+                title: "Good job!",
+                text: "@TempData["Success"]",
+                icon: "success"
+            });
+        </script>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <script>
+            Swal.fire({
+                title: "Oops!",
+                text: "@TempData["Error"]",
+                icon: "error"
+            });
+        </script>
+    }
+
+    <div class="card shadow">
+
+        <div class="card-body">
+
+            <table class="table table-bordered table-hover align-middle">
+
+                <thead class="table-dark">
+                    <tr>
+
+                        <th width="150">MIS Period</th>
+
+                        <th width="180">Employee</th>
+
+                        <th>Tasks</th>
+
+                        <th width="130">Status</th>
+
+                        <th width="150">Assigned Date</th>
+
+                    </tr>
+                </thead>
+                <tbody>
+
+                    @if (grouped != null && grouped.Count > 0)
+                    {
+                        foreach (var group in grouped)
+                        {
+                            var tasks      = group.ToList();
+                            var firstTask  = tasks.First();
+
+                            // Collect all TaskIDs in this group for group-delete
+                            var allIds = string.Join(",", tasks.Select(t => t.TaskID));
+
+                            <tr>
+
+                                <td>@group.Key.MISPeriod</td>
+
+                                <td><strong>@group.Key.FullName</strong></td>
+
+                                <td>
+
+                                    @foreach (var t in tasks)
+                                    {
+                                        <div class="mb-2">
+
+                                            @t.TaskTitle
+
+                                            <a href="@Url.Action("EditTask","Task",new { id=t.TaskID })"
+                                               class="text-warning ms-2">
+
+                                                <i class="fa fa-pencil"></i>
+
+                                                Edit
+
+                                            </a>
+
+                                        </div>
+                                    }
+
+                                </td>
+                                <td>
+
+                                    @foreach (var t in tasks)
+                                    {
+                                        <div class="mb-2">
+
+                                            @if (t.IsActive)
+                                            {
+                                                <span class="badge bg-success">
+
+                                                    Active
+
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger">
+
+                                                    Inactive
+
+                                                </span>
+                                            }
+
+                                        </div>
+                                    }
+
+                                </td>
+
+                                <td>@firstTask.CreatedDate.ToString("dd-MMM-yyyy")</td>
+
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+
+                            <td colspan="4" class="text-center text-muted">
+
+                                No Assigned Tasks Found.
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>

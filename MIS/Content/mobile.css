@@ -1,0 +1,56 @@
+/* mobile.css */
+
+/* Tablet & Mobile Sidebar Toggle */
+@media (max-width: 991px) {
+    #sidebar {
+        margin-left: -260px;
+    }
+    
+    #sidebar.active {
+        margin-left: 0;
+        box-shadow: 4px 0 15px rgba(0,0,0,0.1);
+    }
+
+    #content {
+        width: 100%;
+        margin-left: 0;
+    }
+    
+    #content.active {
+        /* No margin push on mobile, sidebar overlays content */
+    }
+
+    /* Hide text on mobile nav, only show avatar if needed */
+    .profile-info {
+        display: none;
+    }
+}
+
+/* Dashboard Grid Breakpoints */
+
+/* Desktop (3 cards per row) is handled by col-lg-4 */
+
+/* Tablet (2 cards per row) */
+@media (max-width: 991px) and (min-width: 768px) {
+    .dash-card-container {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}
+
+/* Mobile (1 card per row) */
+@media (max-width: 767px) {
+    .dash-card-container {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+    
+    #top-navbar {
+        padding: 15px;
+    }
+    
+    /* Make quick actions stack */
+    .quick-action-card {
+        margin-bottom: 15px;
+    }
+}

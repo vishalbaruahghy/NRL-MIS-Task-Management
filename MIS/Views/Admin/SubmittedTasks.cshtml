@@ -1,0 +1,55 @@
+@model IEnumerable<MIS.Models.SubmittedTaskModel>
+
+@{
+    ViewBag.Title = "Submitted Tasks";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+    <h2 class="mb-4">Submitted Tasks</h2>
+
+    <div class="card shadow">
+        <div class="card-body">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Employee Name</th>
+                        <th>MIS Period</th>
+                        <th>Total Tasks</th>
+                        <th>Submitted Date</th>
+                        <th>Status</th>
+                        <th width="100">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var task in Model)
+                        {
+                            <tr>
+                                <td>@task.SubmissionID</td>
+                                <td>@task.EmployeeName</td>
+                                <td>@task.MISPeriod</td>
+                                <td>@task.TotalTasks</td>
+                                <td>@task.SubmittedDate.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td>@task.Status</td>
+                                <td>
+                                    <a href="@Url.Action("ViewSubmission","Admin", new { employeeId = task.EmployeeID, misWorkId = task.MISWorkID })" class="btn btn-primary btn-sm">
+                                        <i class="fa fa-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">No submitted tasks found.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>  

@@ -1,0 +1,220 @@
+@model MIS.Models.TaskGroupEditViewModel
+
+@{
+    ViewBag.Title = "Edit Assigned Tasks";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <h2>Edit Assigned Tasks</h2>
+
+        <a href="@Url.Action("Index","Task")"
+           class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i> Back
+        </a>
+
+    </div>
+
+    @if (ViewBag.Message != null)
+    {
+        <script>
+            Swal.fire({
+                title: "Oops!",
+                text: "@ViewBag.Message",
+                icon: "error"
+            });
+        </script>
+    }
+
+    <div class="card shadow">
+
+        <div class="card-body">
+
+            @using (Html.BeginForm("Edit", "Task", FormMethod.Post))
+            {
+                @* Hidden fields to carry state back to POST *@
+                @Html.HiddenFor(m => m.MISWorkID)
+                @Html.HiddenFor(m => m.EmployeeID)
+                @Html.HiddenFor(m => m.OriginalIDs)
+
+                <div class="row">
+
+                    <!-- Employee (read-only display) -->
+                    <div class="col-md-12 mb-3">
+
+                        <label class="form-label">Employee</label>
+
+                        @{
+                            var empList = ViewBag.EmployeeList as List<SelectListItem>;
+                            string empName = "";
+                            if (empList != null)
+                            {
+                                var match = empList.FirstOrDefault(e => e.Value == Model.EmployeeID.ToString());
+                                if (match != null) empName = match.Text;
+                            }
+                        }
+
+                        <input type="text"
+                               class="form-control"
+                               value="@empName"
+                               readonly />
+
+                    </div>
+
+                    <!-- Status -->
+                    <div class="col-md-12 mb-3">
+
+                        <label class="form-label">Status</label>
+
+                        <input type="text"
+                               class="form-control"
+                               value="Assigned"
+                               readonly />
+
+                    </div>
+
+                    <!-- Task List — pre-filled with all existing tasks -->
+                    <div class="col-md-12 mb-3">
+
+                        <label class="form-label">
+                            Task List <span class="text-danger">*</span>
+                        </label>
+
+                        <div id="taskContainer">
+
+                            @for (int i = 0; i < Model.Tasks.Count; i++)
+                            {
+                                bool isFirst = (i == 0);
+
+                                <div class="input-group mb-2" id="taskRow_@i">
+
+                                    @* Hidden TaskID so the model binder knows which row to update (0 = new) *@
+                                    <input type="hidden"
+                                           name="Tasks[@i].TaskID"
+                                           value="@Model.Tasks[i].TaskID" />
+
+                                    <input type="text"
+                                           name="Tasks[@i].TaskTitle"
+                                           id="Tasks_@(i)_TaskTitle"
+                                           class="form-control"
+                                           placeholder="Enter Task Name"
+                                           value="@Model.Tasks[i].TaskTitle" />
+
+                                    @if (isFirst)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-success"
+                                                onclick="addTaskRow()">
+                                            + Add Task
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="btn btn-danger"
+                                                onclick="removeTaskRow(this)">
+                                            Remove
+                                        </button>
+                                    }
+
+                                </div>
+                            }
+
+                        </div>
+
+                    </div>
+
+                    <!-- Description -->
+                    <div class="col-md-12 mb-4">
+
+                        <label class="form-label">Description (Optional)</label>
+
+                        @Html.TextAreaFor(
+                            m => m.Description,
+                            new
+                            {
+                                @class = "form-control",
+                                rows = 4,
+                                placeholder = "Enter Description"
+                            })
+
+                    </div>
+
+                </div>
+
+                <button type="submit" class="btn btn-warning">
+                    <i class="fa fa-save"></i> Update Task
+                </button>
+
+                <a href="@Url.Action("Index","Task")"
+                   class="btn btn-secondary">
+                    Cancel
+                </a>
+
+            }
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    // taskIndex starts after the last existing task row
+    var taskIndex = @Model.Tasks.Count;
+
+    function addTaskRow() {
+
+        var container = document.getElementById("taskContainer");
+
+        if (container == null) return;
+
+        var idx = taskIndex++;
+
+        var html =
+            '<div class="input-group mb-2" id="taskRow_' + idx + '">' +
+            '<input type="hidden" name="Tasks[' + idx + '].TaskID" value="0" />' +
+            '<input type="text" name="Tasks[' + idx + '].TaskTitle" id="Tasks_' + idx + '_TaskTitle" class="form-control" placeholder="Enter Task Name" />' +
+            '<button type="button" class="btn btn-danger" onclick="removeTaskRow(this)">Remove</button>' +
+            '</div>';
+
+        container.insertAdjacentHTML('beforeend', html);
+
+    }
+
+    function removeTaskRow(btn) {
+
+        if (btn.parentElement) {
+            btn.parentElement.remove();
+        }
+
+        reindexTaskRows();
+
+    }
+
+    function reindexTaskRows() {
+
+        var rows = document.querySelectorAll('#taskContainer .input-group');
+
+        for (var i = 0; i < rows.length; i++) {
+
+            var hiddenID = rows[i].querySelector('input[type="hidden"]');
+            var textInput = rows[i].querySelector('input[type="text"]');
+
+            if (hiddenID) hiddenID.name = 'Tasks[' + i + '].TaskID';
+            if (textInput) {
+                textInput.name = 'Tasks[' + i + '].TaskTitle';
+                textInput.id   = 'Tasks_' + i + '_TaskTitle';
+            }
+
+        }
+
+        taskIndex = rows.length;
+
+    }
+
+</script>
