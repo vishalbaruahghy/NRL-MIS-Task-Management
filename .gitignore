@@ -10,6 +10,9 @@
 # NuGet packages restored locally from packages.config
 packages/
 
+# Internship reports and private project documentation
+docs/
+
 # Local database and deployment artifacts
 App_Data/*.mdf
 App_Data/*.ldf
